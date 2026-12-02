@@ -1,0 +1,17 @@
+# Intensites carbone par pays (gCO2e/kWh).
+# Scenario A : intensite moyenne du reseau, cycle de vie, annee 2025 (meme indicateur pour les 2 pays).
+# Scenario B : hypothese de modelisation (energie renouvelable dediee).
+countries:
+  France:
+    scenario_a_g_per_kwh: 41.4
+    source: "Ember (2026) via Our World in Data - Lifecycle carbon intensity of electricity generation - https://ourworldindata.org/grapher/electricity-mix?mapSelect=%7EFRA&source=total&metric=carbon_intensity&frequency=annual"
+    year: 2025
+    scenario_b_g_per_kwh: 30.0
+    scenario_b_note: "Hypothese de modelisation : contrat d'energie renouvelable dediee (ordre de grandeur 30 gCO2/kWh, a justifier dans le README)"
+
+  Maroc:
+    scenario_a_g_per_kwh: 596.0
+    source: "Ember (2026) via Our World in Data - Lifecycle carbon intensity of electricity generation - https://ourworldindata.org/grapher/electricity-mix?mapSelect=%7EMAR&source=total&metric=carbon_intensity&frequency=annual"
+    year: 2025
+    scenario_b_g_per_kwh: 30.0
+    scenario_b_note: "Hypothese de modelisation : contrat d'energie renouvelable dediee (ordre de grandeur 30 gCO2/kWh, a justifier dans le README)"

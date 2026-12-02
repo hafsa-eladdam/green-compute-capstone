@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Green-Compute : où lancer un entraînement GPU ?</title>
+<style>
+  :root {
+    --bg: #f6f8fb;
+    --ink: #14284b;
+    --muted: #55657d;
+    --line: #d3dce8;
+    --accent: #146a78;
+    --accent-soft: #e4f1f3;
+    --warn: #8a4b0f;
+    --warn-soft: #fdf2e3;
+    --err: #9b2c20;
+    --err-soft: #fbeceb;
+  }
+  * { box-sizing: border-box; }
+  html { font-size: 17px; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.55;
+  }
+  main { max-width: 820px; margin: 0 auto; padding: 56px 24px 72px; }
+  h1 { font-size: 2.3rem; line-height: 1.15; margin: 0 0 14px; letter-spacing: -0.02em; }
+  h2 { font-size: 1.25rem; margin: 52px 0 12px; }
+  p { margin: 0 0 12px; }
+  .lead { color: var(--muted); max-width: 62ch; margin-bottom: 28px; }
+
+  .ask { display: flex; gap: 10px; }
+  .ask input {
+    flex: 1; min-width: 0; font: inherit; color: var(--ink);
+    padding: 12px 14px; border: 1.5px solid var(--line); border-radius: 8px; background: #fff;
+  }
+  .ask button, .chip {
+    font: inherit; cursor: pointer; border-radius: 8px;
+  }
+  .ask button {
+    padding: 12px 20px; border: 0; background: var(--accent); color: #fff; font-weight: 600;
+  }
+  .ask button:disabled { opacity: 0.55; cursor: wait; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; }
+  .chip {
+    padding: 6px 12px; border: 1.5px solid var(--line); background: #fff; color: var(--ink); font-size: 0.9rem;
+  }
+  .chip:hover { border-color: var(--accent); }
+  input:focus-visible, button:focus-visible { outline: 3px solid #7fc4cf; outline-offset: 2px; }
+
+  #status { min-height: 1.6em; margin: 14px 0 0; color: var(--muted); font-size: 0.95rem; }
+  .qa { margin-top: 26px; }
+  .q { font-weight: 600; margin: 0 0 8px; }
+  .a { border-left: 4px solid var(--accent); background: #fff; padding: 14px 18px; border-radius: 0 8px 8px 0; }
+  .a > :last-child { margin-bottom: 0; }
+  .a h4 { margin: 14px 0 6px; font-size: 1rem; }
+  .a ul { margin: 0 0 12px; padding-left: 1.3em; }
+  .a code { background: var(--accent-soft); padding: 1px 5px; border-radius: 4px; font-size: 0.9em; }
+  .scroll { overflow-x: auto; margin: 0 0 12px; }
+  table { border-collapse: collapse; font-size: 0.93rem; min-width: 60%; }
+  th, td { text-align: left; padding: 6px 14px 6px 0; border-bottom: 1px solid var(--line); }
+  th { font-weight: 600; }
+  .msg-err { border-left: 4px solid var(--err); background: var(--err-soft); padding: 12px 16px; border-radius: 0 8px 8px 0; }
+  .note {
+    margin-top: 22px; padding: 10px 14px; background: var(--warn-soft); color: var(--warn);
+    border-radius: 8px; font-size: 0.9rem;
+  }
+  img.schema { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+  .facts { color: var(--muted); font-size: 0.93rem; }
+  @media (max-width: 560px) {
+    main { padding: 32px 16px 56px; }
+    h1 { font-size: 1.8rem; }
+    .ask { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Green-Compute : où lancer un entraînement GPU ?</h1>
+  <p class="lead">Cinq sites candidats (Dakhla, Tanger, Rabat, Marseille, Paris) comparés sur le coût, le CO₂ et la chaleur. Pose une question à l’agent : il interroge les tables BigQuery du projet.</p>
+
+  <form class="ask" id="form">
+    <input id="question" type="text" autocomplete="off" aria-label="Ta question" placeholder="Ex. : quel site choisir pour 64 GPU pendant 48 h ?">
+    <button id="send" type="submit">Poser la question</button>
+  </form>
+  <div class="chips" id="chips">
+    <button type="button" class="chip">Quel site choisir pour entraîner 64 GPU pendant 48 h ?</button>
+    <button type="button" class="chip">Quel site a la latence la plus basse vers Paris ?</button>
+    <button type="button" class="chip">Combien de GPU sont disponibles sur chaque site ?</button>
+  </div>
+  <p id="status" role="status" aria-live="polite"></p>
+  <div id="log"></div>
+  <p class="note">Réponses générées par un modèle (gemini-3.1-flash-lite). Quand l’agent utilise son outil de recommandation, ses chiffres sont ceux du projet ; quand il écrit sa propre requête SQL, un chiffre peut être faux. Les résultats vérifiés sont dans le README.</p>
+
+  <h2>Architecture</h2>
+  <img class="schema" src="docs/architecture.png" alt="Schéma d’architecture : Open-Meteo, collecte Python, GCS, BigQuery landing, dbt (curated, snapshots, marts), analyses Q1 à Q4, agent ADK, orchestration Airflow">
+
+  <h2>Le projet en quelques lignes</h2>
+  <p class="facts">Une collecte Python lit les prévisions Open-Meteo, les dépose dans GCS puis les charge dans BigQuery (840 lignes, rechargées à chaque exécution). dbt construit les couches curated, snapshots (historique SCD2) et marts, avec 31 éléments testés. Airflow, en local dans Docker, enchaîne la collecte et dbt toutes les 6 h. Détails, chiffres Q1 à Q4 et limites : voir le README.</p>
+</main>
+
+<script>
+(function () {
+  var API = "http://127.0.0.1:8001";
+  var APP = "green_compute_agent";
+  var USER = "web";
+  var sessionId = null;
+
+  var form = document.getElementById("form");
+  var input = document.getElementById("question");
+  var send = document.getElementById("send");
+  var statusEl = document.getElementById("status");
+  var log = document.getElementById("log");
+
+  function esc(s) {
+    return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+  function inline(s) {
+    return esc(s)
+      .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+      .replace(/`(.+?)`/g, "<code>$1</code>");
+  }
+  function cells(row) {
+    return row.trim().replace(/^\||\|$/g, "").split("|").map(function (c) { return c.trim(); });
+  }
+  function md(text) {
+    var lines = text.replace(/\r/g, "").split("\n");
+    var out = [];
+    var i = 0;
+    while (i < lines.length) {
+      var l = lines[i];
+      if (/^\s*\|/.test(l)) {
+        var rows = [];
+        while (i < lines.length && /^\s*\|/.test(lines[i])) { rows.push(lines[i]); i++; }
+        var head = cells(rows[0]);
+        var body = rows.slice(1)
+          .filter(function (r) { return !/^\s*\|?\s*:?-{2,}/.test(r); })
+          .map(cells);
+        out.push('<div class="scroll"><table><thead><tr>' +
+          head.map(function (c) { return "<th>" + inline(c) + "</th>"; }).join("") +
+          "</tr></thead><tbody>" +
+          body.map(function (r) {
+            return "<tr>" + r.map(function (c) { return "<td>" + inline(c) + "</td>"; }).join("") + "</tr>";
+          }).join("") +
+          "</tbody></table></div>");
+        continue;
+      }
+      if (/^\s*[*-]\s+/.test(l)) {
+        var items = [];
+        while (i < lines.length && /^\s*[*-]\s+/.test(lines[i])) {
+          items.push(lines[i].replace(/^\s*[*-]\s+/, ""));
+          i++;
+        }
+        out.push("<ul>" + items.map(function (t) { return "<li>" + inline(t) + "</li>"; }).join("") + "</ul>");
+        continue;
+      }
+      if (/^#{1,6}\s+/.test(l)) {
+        out.push("<h4>" + inline(l.replace(/^#{1,6}\s+/, "")) + "</h4>");
+        i++;
+        continue;
+      }
+      if (l.trim() === "") { i++; continue; }
+      out.push("<p>" + inline(l) + "</p>");
+      i++;
+    }
+    return out.join("");
+  }
+
+  function newId() {
+    return "s-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  }
+
+  async function ensureSession() {
+    if (sessionId) return;
+    var id = newId();
+    var r = await fetch(API + "/apps/" + APP + "/users/" + USER + "/sessions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sessionId: id })
+    });
+    if (!r.ok) throw new Error("Création de session : erreur " + r.status);
+    sessionId = id;
+  }
+
+  async function ask(q) {
+    await ensureSession();
+    var r = await fetch(API + "/run", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        appName: APP,
+        userId: USER,
+        sessionId: sessionId,
+        newMessage: { role: "user", parts: [{ text: q }] }
+      })
+    });
+    if (!r.ok) {
+      var t = await r.text();
+      throw new Error("L’agent a renvoyé l’erreur " + r.status + ". " + t.slice(0, 160));
+    }
+    var events = await r.json();
+    var withText = events.filter(function (e) {
+      return e.content && e.content.role === "model" && e.content.parts &&
+        e.content.parts.some(function (p) { return p.text; });
+    });
+    if (!withText.length) throw new Error("L’agent n’a pas rédigé de réponse. Pose la question autrement.");
+    var last = withText[withText.length - 1];
+    return last.content.parts.filter(function (p) { return p.text; })
+      .map(function (p) { return p.text; }).join("\n");
+  }
+
+  function addBlock(question) {
+    var wrap = document.createElement("div");
+    wrap.className = "qa";
+    var q = document.createElement("p");
+    q.className = "q";
+    q.textContent = question;
+    var a = document.createElement("div");
+    wrap.appendChild(q);
+    wrap.appendChild(a);
+    log.insertBefore(wrap, log.firstChild);
+    return a;
+  }
+
+  async function submit(question) {
+    question = question.trim();
+    if (!question) { statusEl.textContent = "Écris une question d’abord."; return; }
+    send.disabled = true;
+    statusEl.textContent = "L’agent interroge BigQuery. Compte 10 à 60 secondes.";
+    var target = addBlock(question);
+    try {
+      var text = await ask(question);
+      target.className = "a";
+      target.innerHTML = md(text);
+      statusEl.textContent = "";
+      input.value = "";
+    } catch (e) {
+      target.className = "msg-err";
+      if (e instanceof TypeError) {
+        target.textContent = "Impossible de joindre l’agent. Vérifie que le serveur ADK tourne sur le port 8001 et que cette page est ouverte à l’adresse http://127.0.0.1:5500.";
+      } else {
+        target.textContent = e.message;
+      }
+      statusEl.textContent = "";
+    } finally {
+      send.disabled = false;
+    }
+  }
+
+  form.addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    submit(input.value);
+  });
+  document.getElementById("chips").addEventListener("click", function (ev) {
+    if (ev.target.classList.contains("chip") && !send.disabled) {
+      input.value = ev.target.textContent;
+      submit(input.value);
+    }
+  });
+})();
+</script>
+</body>
+</html>

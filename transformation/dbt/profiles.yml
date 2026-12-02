@@ -1,0 +1,12 @@
+
+green_compute:
+  target: dev
+  outputs:
+    dev:
+      type: bigquery
+      method: oauth
+      project: "{{ env_var('GCP_PROJECT_ID') }}"
+      dataset: curated
+      location: europe-west1
+      threads: 4
+      maximum_bytes_billed: 1000000000

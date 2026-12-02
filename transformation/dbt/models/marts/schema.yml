@@ -1,0 +1,27 @@
+version: 2
+
+models:
+  - name: dim_site
+    columns:
+      - name: site_sk
+        tests: [unique, not_null]
+      - name: site_id
+        tests: [unique, not_null]
+  - name: dim_country
+    columns:
+      - name: country_sk
+        tests: [unique, not_null]
+  - name: dim_date
+    columns:
+      - name: date_sk
+        tests: [unique, not_null]
+  - name: fct_site_hourly
+    columns:
+      - name: forecast_sk
+        tests: [unique, not_null]
+      - name: site_sk
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_site')
+              field: site_sk

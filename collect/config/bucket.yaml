@@ -1,0 +1,6 @@
+bucket:
+  suffix: "green-landing-raw"
+  location: "EUROPE-WEST1"
+  storage_class: "STANDARD"
+  raw_prefix: "forecast"
+  force_destroy: true

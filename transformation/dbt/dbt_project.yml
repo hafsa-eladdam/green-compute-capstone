@@ -1,0 +1,28 @@
+name: 'green_compute'
+version: '1.0.0'
+config-version: 2
+
+profile: 'green_compute'
+
+model-paths: ["models"]
+analysis-paths: ["models/analyses"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+models:
+  green_compute:
+    curated:
+      +schema: curated
+      +materialized: table
+    marts:
+      +schema: marts
+      +materialized: table
+
+snapshots:
+  green_compute:
+    +target_schema: snapshots

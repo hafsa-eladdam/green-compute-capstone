@@ -1,0 +1,17 @@
+version: 2
+
+models:
+  - name: curated_sites
+    description: "Referentiel des sites pour le dernier run de collecte."
+    columns:
+      - name: site_id
+        tests: [unique, not_null]
+  - name: curated_site_hourly
+    description: "Previsions horaires enrichies avec PUE effectif et couts/carbone effectifs."
+    columns:
+      - name: forecast_sk
+        tests: [unique, not_null]
+      - name: site_id
+        tests: [not_null]
+      - name: pue_effectif
+        tests: [not_null]

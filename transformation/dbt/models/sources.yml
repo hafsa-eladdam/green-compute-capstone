@@ -1,0 +1,13 @@
+version: 2
+
+sources:
+  - name: landing
+    database: green-compute-capstone
+    schema: landing
+    tables:
+      - name: site_hourly_forecast
+        description: "Previsions horaires Open-Meteo (7 jours, 5 sites) et attributs de reference par run."
+        loaded_at_field: collected_at
+        freshness:
+          warn_after: {count: 12, period: hour}
+          error_after: {count: 24, period: hour}

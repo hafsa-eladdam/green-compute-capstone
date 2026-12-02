@@ -1,0 +1,23 @@
+# Environnement et secrets
+.env
+*.json
+!**/schema.json
+
+# dbt & Airflow
+transformation/dbt/target/
+transformation/dbt/dbt_packages/
+transformation/dbt/logs/
+transformation/logs/
+
+# Python & sorties locales de dry-run
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+collect/output/
+*.csv
+transformation/.env
+
+.adk/
+
+logs/

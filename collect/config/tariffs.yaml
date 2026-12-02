@@ -1,0 +1,33 @@
+# Hypotheses documentees : tarifs industriels de l'electricite (EUR/kWh).
+# A chaque run, le script retient la ligne la plus recente dont valid_from <= date UTC du run.
+tariffs:
+  - site_id: "par-01"
+    valid_from: "2026-01-01"
+    kwh_cost_eur: 0.145
+    note: "Hypothese tarif industriel France Nord"
+
+  - site_id: "mrs-01"
+    valid_from: "2026-01-01"
+    kwh_cost_eur: 0.138
+    note: "Hypothese tarif industriel France Sud"
+
+  - site_id: "tng-01"
+    valid_from: "2026-01-01"
+    kwh_cost_eur: 0.092
+    note: "Hypothese tarif industriel Maroc Nord"
+
+  - site_id: "rba-01"
+    valid_from: "2026-01-01"
+    kwh_cost_eur: 0.095
+    note: "Hypothese tarif industriel Maroc Centre"
+
+  - site_id: "dkh-01"
+    valid_from: "2026-01-01"
+    kwh_cost_eur: 0.078
+    note: "Hypothese tarif industriel zone Dakhla"
+
+ 
+  - site_id: "par-01"
+    valid_from: "2026-11-29"
+    kwh_cost_eur: 0.168
+    note: "Changement de tarif provoque pour la demonstration du snapshot SCD2"
